@@ -40,12 +40,6 @@ jobs:
       actions: write
     name: Deploy to remote
     steps:
-      # Mostly for the sake of the deploy action, which assumes a git directory is present
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          filter: 'blob:none' # only retrieve metadata
-      
       # Get config payload
       - name: Download config payload
         uses: actions/download-artifact@v8
@@ -95,7 +89,7 @@ jobs:
           echo "Environment: $DEPLOY_ENV"
           echo "Deploy target: /$TARGET_PATH @ $TARGET_REPO"
 
-      - name: Create release
+      - name: '[production] Create release'
         if: ${{ env.DEPLOY_ENV == 'production' }}
         uses: actions/create-release@v1
         id: create_release
@@ -115,14 +109,87 @@ jobs:
           run-id: ${{ inputs.build-run-id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Checkout composite repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.TARGET_REPO }}
+          ssh-key: ${{ secrets.SSH_DEPLOY_HUB_SUBDOMAIN }}
+          path: composite/
+          fetch-depth: 0
+        
+      # Reminder: value of TARGET_PATH is made safe by cd_receive_pr_artifact in PR case
+      - name: Copy build artifact into composite repository
+        run: |
+          mkdir -p tmp
+
+          if [ -f build/unchanged-media.txt ]; then
+            mv build/unchanged-media.txt tmp/unchanged-media.txt
+          else
+            truncate -s 0 tmp/unchanged-media.txt
+          fi
+
+          if [[ $TARGET_PATH == '.' ] && [ -d composite/staging ]]; then
+            mv composite/staging tmp/staging
+            STAGING_STASHED=1
+          else
+            STAGING_STASHED=0
+          fi
+
+          if [[ $TARGET_PATH == '.' ] && [ -f composite/CNAME ]]; then
+            mv composite/CNAME tmp/CNAME
+            STAGING_STASHED=1
+          else
+            STAGING_STASHED=0
+          fi
+
+          rm -rf composite/$TARGET_PATH
+          mv build composite/$TARGET_PATH
+
+          if [[ $STAGING_STASHED == 1 ]]; then
+            mv tmp/staging composite/staging
+          fi
+
+          if [[ $CNAME_STASHED == 1 ]]; then
+            mv tmp/CNAME composite/CNAME
+          fi
+
+          cd composite
+
+      # Working directory will remain composite/ for the remainder of the workflow
+
+      # Forbid if not targeting a subpath of static
+      # or if '..' is in the target path
+      - name: '[staging] Convert unchanged media to symlinks'
+        if: ${{ env.DEPLOY_ENV != 'production' }}
+        run: |
+          NO_VIOLATIONS=1
+          while IFS="" read -r p || [ -n "$p" ]
+          do
+            if [ ![ "$p" =~ ^\.\/static\/.* ] || [ -n grep "\.\..*" <<< "$p"] ]; then
+              if [[ NO_VIOLATIONS == 1 ]]; then
+                echo "Bad input for unchanged media!" >> $GITHUB_STEP_SUMMARY
+                echo "This may indicate an attacker attempting to inject symlinks into an unwanted location," >> $GITHUB_STEP_SUMMARY
+                echo "but it may also just mean something went wrong." >> $GITHUB_STEP_SUMMARY
+                echo "Affected paths:" >> $GITHUB_STEP_SUMMARY
+                NO_VIOLATIONS=0
+              fi./static/
+              echo "$p" >> $GITHUB_STEP_SUMMARY
+            else
+              P_REAL="${TARGET_PATH}$(cut -c 9- <<< $p)"
+              echo $P_REAL
+              rm "$p"
+              ln -s "../.$P_REAL" "$P_REAL"
+            fi
+          done < $tmp/unchanged-media.txt
+
       - name: Deploy to composite repository
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: build
+          folder: composite
           ssh-key: ${{ secrets.SSH_DEPLOY_HUB_SUBDOMAIN }}
           repository-name: ${{ env.TARGET_REPO }}
-          target-folder: ${{ env.TARGET_PATH }}
-          clean: $DEPLOY_ENV == 'production' # Set to false if deploying to a composite repository's root!
+          target-folder: '.' # Compositing now performed locally to permit symlinks
+          clean: true # Be sure that any extras like CNAME, staging folders, etc are preserved earlier in the process!
           git-config-name: "github-actions"
           git-config-email: "github-actions@github.com"
 

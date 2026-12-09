@@ -113,7 +113,7 @@ jobs:
         # Note: allow-unsafe-pr-checkout left unset to ensure that
         # any branch checkouts are only done on calls from pull_request.
 
-    - name: '[Staging] Convert unaltered media to symlinks'
+    - name: '[staging] Log unaltered media paths'
       if: ${{ inputs.id-prod != '?' && inputs.id-self != '?'}}
       env:
         ID_PROD: ${{ inputs.id-prod }}
@@ -131,13 +131,7 @@ jobs:
             echo "$p" >> ${TMP}/unchanged-media.txt
           fi
         done < ${TMP}/media-files.txt
-        cat tmp/unchanged-media.txt
-
-        while IFS="" read -r p || [ -n "$p" ]
-        do
-          rm "$p"
-          ln -s "../.$p" "$p"
-        done < ${TMP}/unchanged-media.txt
+        cat ${TMP}/unchanged-media.txt
 
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v5
@@ -199,7 +193,12 @@ jobs:
         HS_FEATURED_PRESENTATIONS_COLLECTION_ID: ${{ vars.HS_FEATURED_PRESENTATIONS_COLLECTION_ID }}
         HS_FEATURED_NOTEBOOKS_COLLECTION_ID: ${{ vars.HS_FEATURED_NOTEBOOKS_COLLECTION_ID }}
         GH_PROJECT_TOKEN: "deprecated"
-        
+    
+    - name: '[staging] Add symlink targets to build directory'
+      if: ${{ inputs.id-prod != '?' && inputs.id-self != '?'}}
+      run: |
+        cp tmp/unchanged-media.txt build/unchanged-media.txt
+
     - name: Upload a Build Artifact
       id: upload-build
       uses: actions/upload-artifact@v7

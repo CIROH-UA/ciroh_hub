@@ -32,7 +32,7 @@ jobs:
         with:
           repository: ${{ env.TARGET_REPO }}
           ref: "gh-pages"
-          ssh-key: ${{ secrets.SSH_DEPLOY_NGIAB_SUBDOMAIN }}
+          ssh-key: ${{ secrets.SSH_DEPLOY_HUB_SUBDOMAIN }}
 
       - name: Remove PR folder from staging repository
         run: |
