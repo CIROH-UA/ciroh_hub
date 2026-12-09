@@ -128,14 +128,14 @@ jobs:
             truncate -s 0 tmp/unchanged-media.txt
           fi
 
-          if [[ $TARGET_PATH == '.' ] && [ -d composite/staging ]]; then
-            mv composite/staging tmp/staging
+          if [ -d composite/${TARGET_PATH}/staging ]; then
+            mv composite/${TARGET_PATH}/staging tmp/staging
             STAGING_STASHED=1
           else
             STAGING_STASHED=0
           fi
 
-          if [[ $TARGET_PATH == '.' ] && [ -f composite/CNAME ]]; then
+          if [[ $TARGET_PATH == '.' ]] && [ -f composite/CNAME ]; then
             mv composite/CNAME tmp/CNAME
             STAGING_STASHED=1
           else
@@ -146,7 +146,7 @@ jobs:
           mv build composite/$TARGET_PATH
 
           if [[ $STAGING_STASHED == 1 ]]; then
-            mv tmp/staging composite/staging
+            mv tmp/staging composite/${TARGET_PATH}/staging
           fi
 
           if [[ $CNAME_STASHED == 1 ]]; then
@@ -163,24 +163,24 @@ jobs:
         if: ${{ env.DEPLOY_ENV != 'production' }}
         run: |
           NO_VIOLATIONS=1
-          while IFS="" read -r p || [ -n "$p" ]
-          do
-            if [ ![ "$p" =~ ^\.\/static\/.* ] || [ -n grep "\.\..*" <<< "$p"] ]; then
+          while IFS="" read -r p || [ -n "$p" ]; do
+            if ! [[ "$p" =~ ^\.\/static\/.* ]] || [[ -n $(grep "\.\..*" <<< "$p") ]]; then
               if [[ NO_VIOLATIONS == 1 ]]; then
                 echo "Bad input for unchanged media!" >> $GITHUB_STEP_SUMMARY
                 echo "This may indicate an attacker attempting to inject symlinks into an unwanted location," >> $GITHUB_STEP_SUMMARY
                 echo "but it may also just mean something went wrong." >> $GITHUB_STEP_SUMMARY
                 echo "Affected paths:" >> $GITHUB_STEP_SUMMARY
                 NO_VIOLATIONS=0
-              fi./static/
+              fi
               echo "$p" >> $GITHUB_STEP_SUMMARY
             else
-              P_REAL="${TARGET_PATH}$(cut -c 9- <<< $p)"
+              P_REAL="composite/${TARGET_PATH}$(cut -c 10- <<< $p)"
+              P_TARGET="$composite/(cut -c 10- <<< $p)"
               echo $P_REAL
-              rm "$p"
-              ln -s "../.$P_REAL" "$P_REAL"
+              rm "$P_REAL"
+              ln -s "P_TARGET" "$P_REAL"
             fi
-          done < $tmp/unchanged-media.txt
+          done < tmp/unchanged-media.txt
 
       - name: Deploy to composite repository
         uses: JamesIves/github-pages-deploy-action@v4
