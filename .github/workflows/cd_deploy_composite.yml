@@ -90,7 +90,7 @@ jobs:
           echo "Deploy target: /$TARGET_PATH @ $TARGET_REPO"
 
       - name: '[production] Create release'
-        if: ${{ env.DEPLOY_ENV == 'production' }}
+        if: ${{ env.DEPLOY_ENV == 'production' && vars.SUPPRESS_RELEASES != '1' }}
         uses: actions/create-release@v1
         id: create_release
         env:
@@ -120,23 +120,23 @@ jobs:
       # Reminder: value of TARGET_PATH is made safe by cd_receive_pr_artifact in PR case
       - name: Copy build artifact into composite repository
         run: |
-          mkdir -p tmp
 
           if [ -f build/unchanged-media.txt ]; then
-            mv build/unchanged-media.txt tmp/unchanged-media.txt
+            mv build/unchanged-media.txt ${RUNNER_TEMP}/unchanged-media.txt
           else
-            truncate -s 0 tmp/unchanged-media.txt
+            truncate -s 0 ${RUNNER_TEMP}/unchanged-media.txt
           fi
 
           if [ -d composite/${TARGET_PATH}/staging ]; then
-            mv composite/${TARGET_PATH}/staging tmp/staging
+            mkdir -p ${RUNNER_TEMP}/staging
+            mv composite/${TARGET_PATH}/staging/* ${RUNNER_TEMP}/staging
             STAGING_STASHED=1
           else
             STAGING_STASHED=0
           fi
 
           if [[ $TARGET_PATH == '.' ]] && [ -f composite/CNAME ]; then
-            mv composite/CNAME tmp/CNAME
+            mv composite/CNAME ${RUNNER_TEMP}/CNAME
             STAGING_STASHED=1
           else
             STAGING_STASHED=0
@@ -146,16 +146,12 @@ jobs:
           mv build composite/$TARGET_PATH
 
           if [[ $STAGING_STASHED == 1 ]]; then
-            mv tmp/staging composite/${TARGET_PATH}/staging
+            mv ${RUNNER_TEMP}/staging/* composite/${TARGET_PATH}/staging
           fi
 
           if [[ $CNAME_STASHED == 1 ]]; then
-            mv tmp/CNAME composite/CNAME
+            mv ${RUNNER_TEMP}/CNAME composite/CNAME
           fi
-
-          cd composite
-
-      # Working directory will remain composite/ for the remainder of the workflow
 
       # Forbid if not targeting a subpath of static
       # or if '..' is in the target path
@@ -174,13 +170,19 @@ jobs:
               fi
               echo "$p" >> $GITHUB_STEP_SUMMARY
             else
-              P_REAL="composite/${TARGET_PATH}$(cut -c 10- <<< $p)"
-              P_TARGET="$composite/(cut -c 10- <<< $p)"
-              echo $P_REAL
+              P_TARGET="$(cut -c 10- <<< $p)"
+              P_REAL="composite/${TARGET_PATH}${P_TARGET}"
+              echo "${P_REAL} => ${P_TARGET}"
               rm "$P_REAL"
-              ln -s "P_TARGET" "$P_REAL"
+              ln -s "$P_TARGET" "$P_REAL"
             fi
-          done < tmp/unchanged-media.txt
+          done < ${RUNNER_TEMP}/unchanged-media.txt
+      
+      # The step after this throws a fit if the root
+      # directory doesn't have git files. They aren't
+      # used in any way; they just need to be present.
+      - name: Setup for github-pages-deploy action
+        run: cp -r composite/.git ./.git
 
       - name: Deploy to composite repository
         uses: JamesIves/github-pages-deploy-action@v4
