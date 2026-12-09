@@ -31,6 +31,8 @@ jobs:
       title-header: ${{ steps.fetch-commit-header.outputs.header }}
       title-source: ${{ steps.set-deployment-target.outputs.source }}
       title-dest: ${{ steps.set-deployment-target.outputs.destination }}
+      id-prod: ${{ steps.set-commit-ids.outputs.id-prod }}
+      id-self: ${{ steps.set-commit-ids.outputs.id-self }}
       should-notify: ${{ toJson(vars.SILENCE_COMPOSITE_PR_MESSAGE != 'true' && github.event.action == 'labeled' && github.event.label.name == 'preview on staging') }}
 
     steps:
@@ -57,6 +59,7 @@ jobs:
         repository: ${{ env.SOURCE_REPO }}
         ref: ${{ env.SOURCE_REF }}
         filter: 'blob:none' # only retrieve metadata
+        fetch-tags: 'true'
       
     - name: Fetch commit header
       id: fetch-commit-header
@@ -71,6 +74,14 @@ jobs:
         fi
       # Credit to the solution at https://github.com/orgs/community/discussions/106392
     
+    # For media symlinks
+    - name: Set comparison against production
+      id: set-commit-ids
+      run: |
+        TAG_LATEST=$(git ls-remote -q --tags --sort=committerdate | grep -o 'v.*' | sort -r | head -1)
+        echo "id-prod=$( git rev-list -n 1 $TAG_LATEST )" >> $GITHUB_OUTPUT
+        echo "id-self=${{ env.SOURCE_REF }}" >> $GITHUB_OUTPUT
+
     # Establish build params
     - name: Set payload path
       run: |
@@ -98,6 +109,8 @@ jobs:
       config-id: ${{ needs.prepare-build.outputs.params-id }}
       title-source: ${{ needs.prepare-build.outputs.title-source }}
       title-header: ${{ needs.prepare-build.outputs.title-header }}
+      id-prod: ${{ needs.prepare-build.outputs.id-prod }}
+      id-self: ${{ needs.prepare-build.outputs.id-self }}
     secrets: inherit
 
   upload-cd-params:
