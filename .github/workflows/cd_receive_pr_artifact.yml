@@ -81,7 +81,7 @@ jobs:
         elif ![[ "$PR_NUMBER" =~ "$INT_REGEX" ]]; then
           echo "Provided PR number '${PR_NUMBER}' is not a valid integer. Aborting." >> $GITHUB_STEP_SUMMARY
           exit 1
-        elif ![[ "$STAGING_PATH$PR_NUMBER" = "$TARGET_PATH" ]]; then
+        elif ![[ "${STAGING_PATH}${PR_NUMBER}/" = "$TARGET_PATH" ]]; then
           echo "Provided target path '${TARGET_PATH}' does not match expected target path '${STAGING_PATH}${PR_NUMBER}' Aborting." >> $GITHUB_STEP_SUMMARY
         fi
 

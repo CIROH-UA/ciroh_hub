@@ -118,14 +118,15 @@ jobs:
       env:
         ID_PROD: ${{ inputs.id-prod }}
         ID_SELF: ${{ inputs.id-self }}
-        TMP: 'tmp'
+        TMP: ${{ env.RUNNER_TEMP }}
       run: |
         mkdir -p ${TMP}
         git diff --name-only $ID_PROD $ID_SELF > ${TMP}/changed-files.txt
         find ./static -type f > ${TMP}/media-files.txt
         truncate -s 0 ${TMP}/unchanged-media.txt
         while IFS="" read -r p || [ -n "$p" ]; do
-          if [[ ! -n $(grep "$p" "${TMP}/changed-files.txt") ]]; then
+          GREP_RESULT=$(grep "$p" "${TMP}/changed-files.txt")
+          if [[ -z `echo $GREP_RESULT` ]]; then
             echo "$p" >> ${TMP}/unchanged-media.txt
           fi
         done < ${TMP}/media-files.txt

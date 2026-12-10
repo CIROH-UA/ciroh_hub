@@ -142,6 +142,10 @@ jobs:
             STAGING_STASHED=0
           fi
 
+          # For spoof-git-config step
+          mkdir -p ${RUNNER_TEMP}/.git
+          cp composite/.git/* ${RUNNER_TEMP}/.git
+
           if [[ $TARGET_PATH == '.' ]]; then
             rm -rf composite
             mkdir -p composite
@@ -189,7 +193,9 @@ jobs:
       # directory doesn't have git files. They aren't
       # used in any way; they just need to be present.
       - name: Setup for github-pages-deploy action
-        run: cp -r composite/.git ./.git
+        id: spoof-git-config
+        run: |
+          cp -r ${RUNNER_TEMP}/.git ./.git
 
       - name: Deploy to composite repository
         uses: JamesIves/github-pages-deploy-action@v4
