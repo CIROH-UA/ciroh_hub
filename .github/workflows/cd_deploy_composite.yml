@@ -127,9 +127,9 @@ jobs:
             truncate -s 0 ${RUNNER_TEMP}/unchanged-media.txt
           fi
 
-          if [ -d composite/${TARGET_PATH}/staging ]; then
+          if [[ $TARGET_PATH == '.' ]] && [ -d composite/staging ]; then
             mkdir -p ${RUNNER_TEMP}/staging
-            mv composite/${TARGET_PATH}/staging/* ${RUNNER_TEMP}/staging
+            mv composite/staging/* ${RUNNER_TEMP}/staging
             STAGING_STASHED=1
           else
             STAGING_STASHED=0
@@ -157,7 +157,8 @@ jobs:
           fi
 
           if [[ $STAGING_STASHED == 1 ]]; then
-            mv ${RUNNER_TEMP}/staging/* composite/${TARGET_PATH}/staging
+            mkdir -p composite/staging
+            mv ${RUNNER_TEMP}/staging/* composite/staging
           fi
 
           if [[ $CNAME_STASHED == 1 ]]; then
