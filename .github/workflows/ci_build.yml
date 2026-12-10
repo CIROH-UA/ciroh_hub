@@ -97,11 +97,13 @@ jobs:
         fi
     
     - name: Generate base URL
+      env:
+        BASE_URL_PREFIX: ${{ vars.BASE_URL_PREFIX }}
       run: |
         if [[ "$TARGET_PATH" != "." ]]; then
-          echo "BASE_URL=/$TARGET_PATH" >> $GITHUB_ENV
+          echo "BASE_URL=${BASE_URL_PREFIX}/$TARGET_PATH" >> $GITHUB_ENV
         else
-          echo "BASE_URL=/" >> $GITHUB_ENV
+          echo "BASE_URL=${BASE_URL_PREFIX}/" >> $GITHUB_ENV
         fi
 
     - name: Checkout

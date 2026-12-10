@@ -182,11 +182,17 @@ jobs:
               fi
               echo "$p" >> $GITHUB_STEP_SUMMARY
             else
-              P_TARGET="$(cut -c 8- <<< $p)"
-              P_REAL="composite/${TARGET_PATH}${P_TARGET}"
-              echo "${P_REAL} => ${P_TARGET}"
-              rm "$P_REAL"
-              ln -s "../../$P_TARGET" "$P_REAL"
+              P_MAIN="$(cut -c 8- <<< $p)"
+              P_FROM="composite/${TARGET_PATH}${P_MAIN}"
+              NUM_SLASHES=$(awk -F"/" '{print NF-1}' <<< "${TARGET_PATH}${P_MAIN}")
+              P_TO=""
+              for ((i=0; i<NUM_SLASHES; i++)); do
+                P_TO+="../"
+              done
+              P_TO+="$P_MAIN"
+              echo "${P_FROM} => ${P_TO}"
+              rm "$P_FROM"
+              ln -s "$P_TO" "$P_FROM"
             fi
           done < ${RUNNER_TEMP}/unchanged-media.txt
       
