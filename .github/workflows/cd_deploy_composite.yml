@@ -130,16 +130,16 @@ jobs:
           if [[ $TARGET_PATH == '.' ]] && [ -d composite/staging ]; then
             mkdir -p ${RUNNER_TEMP}/staging
             mv composite/staging/* ${RUNNER_TEMP}/staging
-            STAGING_STASHED=1
+            STAGING_STASHED='1'
           else
-            STAGING_STASHED=0
+            STAGING_STASHED='0'
           fi
 
           if [[ $TARGET_PATH == '.' ]] && [ -f composite/CNAME ]; then
             mv composite/CNAME ${RUNNER_TEMP}/CNAME
-            STAGING_STASHED=1
+            CNAME_STASHED='1'
           else
-            STAGING_STASHED=0
+            CNAME_STASHED='0'
           fi
 
           # For spoof-git-config step
@@ -156,12 +156,12 @@ jobs:
             mv build/* composite/$TARGET_PATH
           fi
 
-          if [[ $STAGING_STASHED == 1 ]]; then
+          if [[ $STAGING_STASHED == '1' ]]; then
             mkdir -p composite/staging
             mv ${RUNNER_TEMP}/staging/* composite/staging
           fi
 
-          if [[ $CNAME_STASHED == 1 ]]; then
+          if [[ $CNAME_STASHED == '1' ]]; then
             mv ${RUNNER_TEMP}/CNAME composite/CNAME
           fi
 
