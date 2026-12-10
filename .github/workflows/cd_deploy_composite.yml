@@ -170,15 +170,15 @@ jobs:
       - name: '[staging] Convert unchanged media to symlinks'
         if: ${{ env.DEPLOY_ENV != 'production' }}
         run: |
-          NO_VIOLATIONS=1
+          NO_VIOLATIONS='1'
           while IFS="" read -r p || [ -n "$p" ]; do
-            if ! [[ "$p" =~ ^\.\/static\/.* ]] || [[ -n $(grep "\.\..*" <<< "$p") ]]; then
-              if [[ NO_VIOLATIONS == 1 ]]; then
+            if ! [[ "$p" =~ ^static\/.* ]] || [[ -n $(grep "\.\..*" <<< "$p") ]]; then
+              if [[ NO_VIOLATIONS == '1' ]]; then
                 echo "Bad input for unchanged media!" >> $GITHUB_STEP_SUMMARY
                 echo "This may indicate an attacker attempting to inject symlinks into an unwanted location," >> $GITHUB_STEP_SUMMARY
                 echo "but it may also just mean something went wrong." >> $GITHUB_STEP_SUMMARY
                 echo "Affected paths:" >> $GITHUB_STEP_SUMMARY
-                NO_VIOLATIONS=0
+                NO_VIOLATIONS='0'
               fi
               echo "$p" >> $GITHUB_STEP_SUMMARY
             else
@@ -186,7 +186,7 @@ jobs:
               P_REAL="composite/${TARGET_PATH}${P_TARGET}"
               echo "${P_REAL} => ${P_TARGET}"
               rm "$P_REAL"
-              ln -s "$P_TARGET" "$P_REAL"
+              ln -s "../../$P_TARGET" "$P_REAL"
             fi
           done < ${RUNNER_TEMP}/unchanged-media.txt
       
