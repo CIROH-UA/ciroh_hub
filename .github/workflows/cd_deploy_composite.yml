@@ -142,8 +142,15 @@ jobs:
             STAGING_STASHED=0
           fi
 
-          rm -rf composite/$TARGET_PATH
-          mv build composite/$TARGET_PATH
+          if [[ $TARGET_PATH == '.' ]]; then
+            rm -rf composite
+            mkdir -p composite
+            mv build/* composite
+          else
+            rm -rf composite/$TARGET_PATH
+            mkdir -p composite/$TARGET_PATH
+            mv build/* composite/$TARGET_PATH
+          fi
 
           if [[ $STAGING_STASHED == 1 ]]; then
             mv ${RUNNER_TEMP}/staging/* composite/${TARGET_PATH}/staging
