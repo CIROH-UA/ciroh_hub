@@ -144,7 +144,7 @@ jobs:
 
           # For spoof-git-config step
           mkdir -p ${RUNNER_TEMP}/.git
-          cp composite/.git/* ${RUNNER_TEMP}/.git
+          cp -r composite/.git/* ${RUNNER_TEMP}/.git
 
           if [[ $TARGET_PATH == '.' ]]; then
             rm -rf composite
@@ -181,7 +181,7 @@ jobs:
               fi
               echo "$p" >> $GITHUB_STEP_SUMMARY
             else
-              P_TARGET="$(cut -c 10- <<< $p)"
+              P_TARGET="$(cut -c 8- <<< $p)"
               P_REAL="composite/${TARGET_PATH}${P_TARGET}"
               echo "${P_REAL} => ${P_TARGET}"
               rm "$P_REAL"
