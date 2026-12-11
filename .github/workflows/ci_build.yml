@@ -23,6 +23,16 @@ on:
         required: false
         default: '?'
         type: string
+      id-prod:
+        description: 'Commit ID for current production release. Used to set up media symlinks on staging. Leave unset for releases.'
+        required: false
+        default: '?'
+        type: string
+      id-self:
+        description: 'Commit ID for self. Used to set up media symlinks on staging. Leave unset for releases.'
+        required: false
+        default: '?'
+        type: string
     outputs:
       build-id:
         description: 'ID for the GitHub build artifact output by this file.'
@@ -87,11 +97,13 @@ jobs:
         fi
     
     - name: Generate base URL
+      env:
+        BASE_URL_PREFIX: ${{ vars.BASE_URL_PREFIX }}
       run: |
         if [[ "$TARGET_PATH" != "." ]]; then
-          echo "BASE_URL=/$TARGET_PATH" >> $GITHUB_ENV
+          echo "BASE_URL=${BASE_URL_PREFIX}/$TARGET_PATH" >> $GITHUB_ENV
         else
-          echo "BASE_URL=/" >> $GITHUB_ENV
+          echo "BASE_URL=${BASE_URL_PREFIX}/" >> $GITHUB_ENV
         fi
 
     - name: Checkout
@@ -99,8 +111,30 @@ jobs:
       with:
         ref: ${{ steps.parse-json.outputs.SOURCE_REF }}
         repository: ${{ steps.parse-json.outputs.SOURCE_REPO }}
+        fetch-depth: ${{ case((inputs.id-prod == '?' || inputs.id-self == '?'), 1, 0) }} # fetch depth 0 if reference to prod is needed
         # Note: allow-unsafe-pr-checkout left unset to ensure that
         # any branch checkouts are only done on calls from pull_request.
+
+    - name: '[staging] Log unaltered media paths'
+      if: ${{ inputs.id-prod != '?' && inputs.id-self != '?'}}
+      env:
+        ID_PROD: ${{ inputs.id-prod }}
+        ID_SELF: ${{ inputs.id-self }}
+      run: |
+        git diff --name-only $ID_PROD $ID_SELF > ${RUNNER_TEMP}/changed-files.txt
+        find ./static -type f > ${RUNNER_TEMP}/media-files.txt
+        truncate -s 0 ${RUNNER_TEMP}/unchanged-media.txt
+
+        echo "Retaining:"
+        while IFS="" read -r p || [ -n "$p" ]; do
+            PATH_STRIPPED="${p#'./'}"
+            GREP_RESULT=$(grep -F -x "$PATH_STRIPPED" "${RUNNER_TEMP}/changed-files.txt" || echo '')
+            if [[ -z $GREP_RESULT ]]; then
+              echo "$PATH_STRIPPED" >> ${RUNNER_TEMP}/unchanged-media.txt
+            else
+              echo $GREP_RESULT
+            fi
+        done < ${RUNNER_TEMP}/media-files.txt
 
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v5
@@ -162,7 +196,12 @@ jobs:
         HS_FEATURED_PRESENTATIONS_COLLECTION_ID: ${{ vars.HS_FEATURED_PRESENTATIONS_COLLECTION_ID }}
         HS_FEATURED_NOTEBOOKS_COLLECTION_ID: ${{ vars.HS_FEATURED_NOTEBOOKS_COLLECTION_ID }}
         GH_PROJECT_TOKEN: "deprecated"
-        
+    
+    - name: '[staging] Add symlink targets to build directory'
+      if: ${{ inputs.id-prod != '?' && inputs.id-self != '?'}}
+      run: |
+        cp ${RUNNER_TEMP}/unchanged-media.txt build/unchanged-media.txt
+
     - name: Upload a Build Artifact
       id: upload-build
       uses: actions/upload-artifact@v7
