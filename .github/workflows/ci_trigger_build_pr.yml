@@ -31,6 +31,8 @@ jobs:
       title-header: ${{ steps.fetch-commit-header.outputs.header }}
       title-source: ${{ steps.set-deployment-target.outputs.source }}
       title-dest: ${{ steps.set-deployment-target.outputs.destination }}
+      id-prod: ${{ steps.set-commit-ids.outputs.id-prod }}
+      id-self: ${{ steps.set-commit-ids.outputs.id-self }}
       should-notify: ${{ toJson(vars.SILENCE_COMPOSITE_PR_MESSAGE != 'true' && github.event.action == 'labeled' && github.event.label.name == 'preview on staging') }}
 
     steps:
@@ -40,13 +42,15 @@ jobs:
         TEMP_NUM: ${{ github.event.number }}
         TEMP_NAME: ${{ github.event.pull_request.head.repo.full_name }}
         TEMP_REF: ${{ github.event.pull_request.head.ref }}
+        TEMP_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         echo "DEPLOY_ENV=staging-pr" >> $GITHUB_ENV
         echo "TARGET_REPO=$STAGING_REPO" >> $GITHUB_ENV
-        echo "TARGET_PATH=$STAGING_PATH$TEMP_NUM" >> $GITHUB_ENV
-        echo "Deploying to $STAGING_REPO as STAGING at path $STAGING_PATH/$TEMP_NUM"
+        echo "TARGET_PATH=${STAGING_PATH}${TEMP_NUM}/" >> $GITHUB_ENV
+        echo "Deploying to $STAGING_REPO as STAGING at path ${STAGING_PATH}${TEMP_NUM}/"
         echo "SOURCE_REPO=$TEMP_NAME" >> $GITHUB_ENV
         echo "SOURCE_REF=$TEMP_REF" >> $GITHUB_ENV
+        echo "SOURCE_SHA=$TEMP_SHA" >> $GITHUB_ENV
         echo "source=PR #$TEMP_NUM" >> $GITHUB_OUTPUT
         echo "destination=$STAGING_PATH$TEMP_NUM @ $STAGING_REPO" >> $GITHUB_OUTPUT
 
@@ -57,6 +61,7 @@ jobs:
         repository: ${{ env.SOURCE_REPO }}
         ref: ${{ env.SOURCE_REF }}
         filter: 'blob:none' # only retrieve metadata
+        fetch-tags: 'true'
       
     - name: Fetch commit header
       id: fetch-commit-header
@@ -71,6 +76,16 @@ jobs:
         fi
       # Credit to the solution at https://github.com/orgs/community/discussions/106392
     
+    # For media symlinks
+    - name: Set comparison against production
+      id: set-commit-ids
+      run: |
+        TAG_LATEST=$(git ls-remote -q --tags --sort=committerdate | grep -o 'v.*' | sort -r | head -1)
+        SHA_TAG_LATEST=$( git rev-list -n 1 $TAG_LATEST )
+        echo "Most recent releast: $TAG_LATEST @ $SHA_TAG_LATEST"
+        echo "id-prod=$SHA_TAG_LATEST" >> $GITHUB_OUTPUT
+        echo "id-self=${{ env.SOURCE_SHA }}" >> $GITHUB_OUTPUT
+
     # Establish build params
     - name: Set payload path
       run: |
@@ -98,6 +113,8 @@ jobs:
       config-id: ${{ needs.prepare-build.outputs.params-id }}
       title-source: ${{ needs.prepare-build.outputs.title-source }}
       title-header: ${{ needs.prepare-build.outputs.title-header }}
+      id-prod: ${{ needs.prepare-build.outputs.id-prod }}
+      id-self: ${{ needs.prepare-build.outputs.id-self }}
     secrets: inherit
 
   upload-cd-params:
