@@ -1,3 +1,9 @@
+todo:
+  name: todo
+  title: Add authors via the ids in authors.yaml
+  title2: before publishing this post
+  image_url: /img/logos/ciroh-bgsafe.png
+
 arpita-2025:
   name: Arpita Patel
   title: Assistant Director, IT and DevOps
@@ -48,15 +54,21 @@ leo:
   url: 'https://www.linkedin.com/in/leoglonz'
   image_url: https://ca.slack-edge.com/T03UUB7CE83-U075PFL5NUE-150fbf871a79-512
 
-# Note that this entry should be kept intact for historical reasons.
-# If James authors a new blog post in his capacity at BYU,
-# a new author entry should be created accordingly, similarly to Arpita.
-james-halgren:
+james-halgren-2026:
+  name: James Halgren
+  title: Associate Professor
+  title2: Brigham Young University
+  url: 'https://github.com/jameshalgren'
+  image_url: 'https://ca.slack-edge.com/T03UUB7CE83-U03UDT3AMST-4a6c980b793d-512'
+
+# Legacy entry, do not use for new blog posts
+james-halgren-2023:
   name: James Halgren
   title: Assistant Director of Science
   title2: Alabama Water Institute
   url: 'https://github.com/jameshalgren'
   image_url: 'https://ca.slack-edge.com/T03UUB7CE83-U03UDT3AMST-4a6c980b793d-512'
+
 
 sifan:
   name: Sifan A. Koriche
@@ -482,3 +494,38 @@ humberto-vergara:
   title2: 'Associate Director, Iowa Flood Center'
   url: 'https://engineering.uiowa.edu/directory/humberto-vergara'
   image_url: /img/blog/authors/humberto-vergara.jpg
+
+patrick-clemins:
+  name:  Patrick Clemins 
+  title: 'Director of Research Computing and Data,'
+  title2: 'Large Research Initiatives; University of Vemont'
+  url: 'https://www.uvm.edu/water/profile/patrick-clemins'
+  image_url: https://www.uvm.edu/d10-files/styles/717_width_square/public/images/2024-07/pat_clemins_800x800.jpg.webp
+
+ibrahim-demir:
+  name: Ibrahim Demir
+  title: 'Professor, Michael A. Fitts Presidential Chair in'
+  title2: 'Environmental Informatics and AI; Tulane University'
+  url: 'https://sse.tulane.edu/ibrahim-demir'
+  image_url: 'https://sse.tulane.edu/sites/default/files/styles/large/public/2025-07/demir_photo_2025.jpg'
+
+e-james-nelson:
+  name: E. James Nelson
+  title: Professor
+  title2: Brigham Young University
+  url: https://hydroinformatics.byu.edu/faculty#richtext-e-james-nelson
+  image_url: https://brightspotcdn.byu.edu/dims4/default/d6d21ff/2147483647/strip/true/crop/200x200+0+0/resize/200x200!/quality/90/?url=https%3A%2F%2Fbrigham-young-brightspot-us-east-2.s3.us-east-2.amazonaws.com%2Fde%2Fec%2Fcc7ced644127a728ff04707742db%2Fdownload-2.jpg
+
+jordan-read:
+  name: Jordan Read
+  title: Chief Executive Officer
+  title2: CUAHSI
+  url: https://www.cuahsi.org/about/our-team/jordan-read
+  image_url: https://www.cuahsi.org/uploads/team/img/_headshot/jread_Dec_2022_headshot.jpg
+
+nathan-swain:
+  name: Nathan swain
+  title: Project Engineer
+  title2: Aquaveo
+  url: https://github.com/swainn
+  image_url: https://avatars.githubusercontent.com/u/5123221

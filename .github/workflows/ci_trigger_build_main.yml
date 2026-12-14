@@ -34,6 +34,8 @@ jobs:
       params-id: ${{ steps.upload-params.outputs.artifact-id }}
       title-header: ${{ steps.fetch-commit-header.outputs.header }}
       title-dest: ${{ steps.set-deployment-target.outputs.destination }}
+      id-prod: ${{ steps.set-commit-ids.outputs.id-prod }}
+      id-self: ${{ steps.set-commit-ids.outputs.id-self }}
     steps:
     - name: Set deployment target
       id: set-deployment-target
@@ -60,6 +62,7 @@ jobs:
       with:
         ref: ${{ env.SOURCE_REF }}
         filter: 'blob:none' # only retrieve metadata
+        fetch-tags: 'true'
 
     - name: Fetch commit header
       id: fetch-commit-header
@@ -74,6 +77,21 @@ jobs:
         fi
       # Credit to the solution at https://github.com/orgs/community/discussions/106392
 
+    # For media symlinks
+    - name: Set comparison against production
+      id: set-commit-ids
+      run: |
+        if [[ $DEPLOY_ENV == 'production' ]]; then
+          echo "id-prod=?" >> $GITHUB_OUTPUT
+          echo "id-self=?" >> $GITHUB_OUTPUT
+        else
+          TAG_LATEST=$(git ls-remote -q --tags --sort=committerdate | grep -o 'v.*' | sort -r | head -1)
+          SHA_TAG_LATEST=$( git rev-list -n 1 $TAG_LATEST )
+          echo "Most recent releast: $TAG_LATEST @ $SHA_TAG_LATEST"
+          echo "id-prod=$SHA_TAG_LATEST" >> $GITHUB_OUTPUT
+          echo "id-self=${{ github.sha }}" >> $GITHUB_OUTPUT
+        fi
+    
     # Establish build params
     - name: Set payload path
       run: |
@@ -100,6 +118,8 @@ jobs:
       config-id: ${{ needs.prepare-build.outputs.params-id }}
       title-source: main
       title-header: ${{ needs.prepare-build.outputs.title-header }}
+      id-prod: ${{ needs.prepare-build.outputs.id-prod }}
+      id-self: ${{ needs.prepare-build.outputs.id-self }}
     secrets: inherit
 
   call_deployment:

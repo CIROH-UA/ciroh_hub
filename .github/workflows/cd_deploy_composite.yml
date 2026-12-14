@@ -40,12 +40,6 @@ jobs:
       actions: write
     name: Deploy to remote
     steps:
-      # Mostly for the sake of the deploy action, which assumes a git directory is present
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          filter: 'blob:none' # only retrieve metadata
-      
       # Get config payload
       - name: Download config payload
         uses: actions/download-artifact@v8
@@ -95,8 +89,8 @@ jobs:
           echo "Environment: $DEPLOY_ENV"
           echo "Deploy target: /$TARGET_PATH @ $TARGET_REPO"
 
-      - name: Create release
-        if: ${{ env.DEPLOY_ENV == 'production' }}
+      - name: '[production] Create release'
+        if: ${{ env.DEPLOY_ENV == 'production' && vars.SUPPRESS_RELEASES != '1' }}
         uses: actions/create-release@v1
         id: create_release
         env:
@@ -115,14 +109,109 @@ jobs:
           run-id: ${{ inputs.build-run-id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Checkout composite repository
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ env.TARGET_REPO }}
+          ssh-key: ${{ secrets.SSH_DEPLOY_HUB_SUBDOMAIN }}
+          path: composite/
+          fetch-depth: 0
+        
+      # Reminder: value of TARGET_PATH is made safe by cd_receive_pr_artifact in PR case
+      - name: Copy build artifact into composite repository
+        run: |
+
+          if [ -f build/unchanged-media.txt ]; then
+            mv build/unchanged-media.txt ${RUNNER_TEMP}/unchanged-media.txt
+          else
+            truncate -s 0 ${RUNNER_TEMP}/unchanged-media.txt
+          fi
+
+          if [[ $TARGET_PATH == '.' ]] && [ -d composite/staging ]; then
+            mkdir -p ${RUNNER_TEMP}/staging
+            mv composite/staging/* ${RUNNER_TEMP}/staging
+            STAGING_STASHED='1'
+          else
+            STAGING_STASHED='0'
+          fi
+
+          if [[ $TARGET_PATH == '.' ]] && [ -f composite/CNAME ]; then
+            mv composite/CNAME ${RUNNER_TEMP}/CNAME
+            CNAME_STASHED='1'
+          else
+            CNAME_STASHED='0'
+          fi
+
+          # For spoof-git-config step
+          mkdir -p ${RUNNER_TEMP}/.git
+          cp -r composite/.git/* ${RUNNER_TEMP}/.git
+
+          if [[ $TARGET_PATH == '.' ]]; then
+            rm -rf composite
+            mkdir -p composite
+            mv build/* composite
+          else
+            rm -rf composite/$TARGET_PATH
+            mkdir -p composite/$TARGET_PATH
+            mv build/* composite/$TARGET_PATH
+          fi
+
+          if [[ $STAGING_STASHED == '1' ]]; then
+            mkdir -p composite/staging
+            mv ${RUNNER_TEMP}/staging/* composite/staging
+          fi
+
+          if [[ $CNAME_STASHED == '1' ]]; then
+            mv ${RUNNER_TEMP}/CNAME composite/CNAME
+          fi
+
+      # Forbid if not targeting a subpath of static
+      # or if '..' is in the target path
+      - name: '[staging] Convert unchanged media to symlinks'
+        if: ${{ env.DEPLOY_ENV != 'production' }}
+        run: |
+          NO_VIOLATIONS='1'
+          while IFS="" read -r p || [ -n "$p" ]; do
+            if ! [[ "$p" =~ ^static\/.* ]] || [[ -n $(grep "\.\..*" <<< "$p") ]]; then
+              if [[ NO_VIOLATIONS == '1' ]]; then
+                echo "Bad input for unchanged media!" >> $GITHUB_STEP_SUMMARY
+                echo "This may indicate an attacker attempting to inject symlinks into an unwanted location," >> $GITHUB_STEP_SUMMARY
+                echo "but it may also just mean something went wrong." >> $GITHUB_STEP_SUMMARY
+                echo "Affected paths:" >> $GITHUB_STEP_SUMMARY
+                NO_VIOLATIONS='0'
+              fi
+              echo "$p" >> $GITHUB_STEP_SUMMARY
+            else
+              P_MAIN="$(cut -c 8- <<< $p)"
+              P_FROM="composite/${TARGET_PATH}${P_MAIN}"
+              NUM_SLASHES=$(awk -F"/" '{print NF-1}' <<< "${TARGET_PATH}${P_MAIN}")
+              P_TO=""
+              for ((i=0; i<NUM_SLASHES; i++)); do
+                P_TO+="../"
+              done
+              P_TO+="$P_MAIN"
+              echo "${P_FROM} => ${P_TO}"
+              rm "$P_FROM"
+              ln -s "$P_TO" "$P_FROM"
+            fi
+          done < ${RUNNER_TEMP}/unchanged-media.txt
+      
+      # The step after this throws a fit if the root
+      # directory doesn't have git files. They aren't
+      # used in any way; they just need to be present.
+      - name: Setup for github-pages-deploy action
+        id: spoof-git-config
+        run: |
+          cp -r ${RUNNER_TEMP}/.git ./.git
+
       - name: Deploy to composite repository
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: build
+          folder: composite
           ssh-key: ${{ secrets.SSH_DEPLOY_HUB_SUBDOMAIN }}
           repository-name: ${{ env.TARGET_REPO }}
-          target-folder: ${{ env.TARGET_PATH }}
-          clean: $DEPLOY_ENV == 'production' # Set to false if deploying to a composite repository's root!
+          target-folder: '.' # Compositing now performed locally to permit symlinks
+          clean: true # Be sure that any extras like CNAME, staging folders, etc are preserved earlier in the process!
           git-config-name: "github-actions"
           git-config-email: "github-actions@github.com"
 
