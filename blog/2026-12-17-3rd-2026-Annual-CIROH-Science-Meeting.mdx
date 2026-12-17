@@ -8,43 +8,55 @@ tags: [Blog, CIROH, Conference, Conferences]
 
 import useBaseUrl from "@docusaurus/useBaseUrl"
 import { Carousel } from "react-responsive-carousel"
+import { useContext } from "react";
+import { ReducedMotionContext } from '@site/src/components/ReducedMotion/Context';
 
 <figure style={{ textAlign: "center" }}>
-  <img src={useBaseUrl("/img/blog/2026-10-science-meeting/2026_CIROH_Science_Meeting_Panoramic.jpeg")} alt="Group photo from the CIROH science meeting" style={{ maxWidth: "100%" }} />
-  <figcaption><em>Group photo from the CIROH science meeting</em></figcaption>
+  <img src={useBaseUrl("/img/blog/2026-10-science-meeting/2026_CIROH_Science_Meeting_Panoramic.jpeg")} alt="Group photo from the CIROH Science Meeting" style={{ maxWidth: "100%" }} />
+  <figcaption><em>Group photo from the CIROH Science Meeting</em></figcaption>
 </figure>
 
 The fifth annual CIROH Science Meeting brought together more than 340 participants representing 53 affiliations at The University of Alabama in Tuscaloosa, September 14–17, 2026. Under the theme The Next Horizon: From Forecast to Impact, researchers, NOAA and federal partners, students, industry, and nonprofit organizations gathered for four days of scientific exchange, collaboration, and discussions shaping the future of hydrologic research and operational water prediction.
 
 Explore this year's [presentations, agenda, and Zoom recordings.](https://alabama.box.com/s/xkydmv4jaxrl0m707grtkg1uafbacf3a)
 
+{/*
+  A word of warning regarding the `autoplay` field:
+  This kind of in-line call is not typically best
+  practice for retrieving context data.
+  It does work here, but I'd consider that a stroke of luck
+  as far as MDX parsing and code scope is concerned.
+  If you can help it, prefer handling the context manager
+  properly via a component and const assignment,
+  especially if you need more than one reference.
+*/}
 <Carousel
   showThumbs={false}
-  autoPlay={true}
+  autoPlay={useContext(ReducedMotionContext).reducedMotionMode === "disabled"}
   stopOnHover={false}
   useKeyboardArrows={true}
   emulateTouch={true}
-  interval={3500}
+  interval={5000}
   infiniteLoop
   showStatus={false}
   showIndicators={true}
-  >
+>
   <div style= {{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
     <img src={useBaseUrl("/img/blog/2026-10-science-meeting/Best_in_5_Award.png")}
       style={{ width: 'auto', maxHeight: '500px', borderRadius: '8px', boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)' }}
       alt="Best in 5 Award"
-      />
+    />
   </div>
   <div style= {{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
     <img src={useBaseUrl("/img/blog/2026-10-science-meeting/Distinguished_Speaker_Fred_Ogden.jpg")}
       style={{ width: 'auto', maxHeight: '500px', borderRadius: '8px', boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)' }}
       alt="Distinguished Speaker Fred Ogden"
-      />
+    />
   </div>
   <div style= {{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-  <img src={useBaseUrl("/img/blog/2026-10-science-meeting/CIROH_Annual_Science _Meeting_Save_the_Date_2027.png")}
-    style={{ width: 'auto', maxHeight: '500px', borderRadius: '8px', boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)' }}
-    alt="CIROH Annual Science Meeting Save the Date 2027"
+    <img src={useBaseUrl("/img/blog/2026-10-science-meeting/CIROH_Annual_Science _Meeting_Save_the_Date_2027.png")}
+      style={{ width: 'auto', maxHeight: '500px', borderRadius: '8px', boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)' }}
+      alt="CIROH Annual Science Meeting Save the Date 2027"
     />
   </div>
 </Carousel>
